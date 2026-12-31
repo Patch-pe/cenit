@@ -1,6 +1,7 @@
 // Datos, guardado con deshacer, plantillas seguras, diálogos y avisos.
 import { ico } from './iconos.js';
-export { ico };
+import { WEB, api } from './navegador.js';
+export { ico, WEB };
 
 /* ---------- Plantillas: todo valor se escapa salvo lo que ya viene de h`` ---------- */
 class Html { constructor(s) { this.s = s; } toString() { return this.s; } }
@@ -66,6 +67,7 @@ export const plural = (n, uno, varios = uno + 's') => `${n} ${n === 1 ? uno : va
 
 /* ---------- Guardado ---------- */
 export async function pedir(ruta, cuerpo, metodo = 'POST') {
+  if (WEB) return api(ruta, cuerpo, metodo);
   const r = await fetch(ruta, { method: metodo, headers: { 'Content-Type': 'application/json', 'X-Cenit': '1' }, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error || 'No se pudo completar'), { codigo: r.status });
@@ -90,7 +92,7 @@ export async function enviar() {
   if (enviando || !E.usuario) return;
   enviando = true; const lote = cola.slice(0, 5000);
   try {
-    const r = await pedir('/api/cambios', { ops: lote, rev: E.rev });
+    const r = await pedir('api/cambios', { ops: lote, rev: E.rev });
     cola.splice(0, lote.length); anotar(); E.rev = r.rev; espera = 1000;
     if (r.datos) { E.datos = r.datos; aplicar(cola); alCambiar(); }
     E.guardado = cola.length ? 'guardando' : 'listo';
@@ -109,7 +111,7 @@ export function iniciarSesion(r) {
 }
 export function olvidar() { cola = []; anotar(); E.usuario = null; E.datos = {}; E.rev = 0; }
 export const hayPendientes = () => cola.length > 0;
-function estadoGuardado() { const n = $('#guardado'); if (n) { n.dataset.e = E.guardado; n.textContent = { listo: 'Guardado', guardando: 'Guardando', 'sin conexión': 'Sin conexión: se guardará al volver' }[E.guardado]; } }
+function estadoGuardado() { const n = $('#guardado'); if (n) { n.dataset.e = E.guardado; n.textContent = { listo: 'Guardado', guardando: 'Guardando', 'sin conexión': WEB ? 'No se pudo guardar. Descarga una copia en Ajustes' : 'Sin conexión: se guardará al volver' }[E.guardado]; } }
 document.addEventListener('visibilitychange', () => { if (E.usuario) enviar(); });
 addEventListener('online', () => { if (E.usuario) enviar(); });
 setInterval(() => { if (!document.hidden && E.usuario) enviar(); }, 60000);

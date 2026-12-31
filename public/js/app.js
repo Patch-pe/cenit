@@ -1,5 +1,5 @@
 // Arranque, entrada con Google, navegación y eventos.
-import { E, h, i, dinero, $, $$, pintar, conectar, iniciarSesion, olvidar, pedir, enviar, hayPendientes, avisar, dialogo, lista, uno, poner, refrescar, ajustes, confirmar } from './nucleo.js';
+import { E, h, i, dinero, $, $$, pintar, conectar, iniciarSesion, olvidar, pedir, enviar, hayPendientes, avisar, dialogo, lista, uno, poner, refrescar, ajustes, confirmar, WEB } from './nucleo.js';
 import { hoy, corta } from './fechas.js';
 import { pendientes } from './calculos.js';
 import * as F from './fichas.js';
@@ -9,15 +9,15 @@ import * as dia from './vistas/dia.js';
 import * as avance from './vistas/avance.js';
 import * as din from './vistas/dinero.js';
 import * as guarda from './vistas/guardar.js';
-import '/componentes/reloj-solar.js';
-import '/componentes/subida-progreso.js';
-import '/componentes/figura-luz.js';
-import '/componentes/calendario-espiral.js';
-import '/componentes/hoja-dia.js';
-import '/componentes/contador-agua.js';
-import '/componentes/carpeta-archivos.js';
-import '/componentes/numero-puntos.js';
-import '/componentes/regla-luz.js';
+import '../componentes/reloj-solar.js';
+import '../componentes/subida-progreso.js';
+import '../componentes/figura-luz.js';
+import '../componentes/calendario-espiral.js';
+import '../componentes/hoja-dia.js';
+import '../componentes/contador-agua.js';
+import '../componentes/carpeta-archivos.js';
+import '../componentes/numero-puntos.js';
+import '../componentes/regla-luz.js';
 
 const VISTAS = { ...dia.vistas, ...avance.vistas, ...din.vistas, ...guarda.vistas };
 const NAV = [['Día', [['hoy', 'Hoy', 'sol'], ['tareas', 'Tareas', 'tareas'], ['calendario', 'Calendario', 'calendario']]], ['Avance', [['metas', 'Metas', 'metas'], ['habitos', 'Hábitos', 'habitos'], ['anio', `Mi ${dia.ANIO()}`, 'anio']]], ['Dinero', [['finanzas', 'Finanzas', 'dinero'], ['trabajos', 'Trabajos', 'trabajos']]], ['Guardado', [['notas', 'Notas', 'notas'], ['archivos', 'Archivos', 'archivos']]]];
@@ -32,7 +32,7 @@ function render() {
   const nota = { tareas: 'para hoy', finanzas: 'pagos por vencer' };
   const enlace = ([k, t, ic]) => h`<a href="#/${k}" ${k === v ? h`aria-current="page"` : ''}>${i(ic)}<span>${t}</span>${n[k] ? h`<b class="cuenta" aria-label="${n[k]} ${nota[k]}">${n[k]}</b>` : ''}</a>`;
   document.title = `${TITULO[v]} · Cenit`;
-  pintar($('#app'), h`<div class="marco" data-k="marco"><nav class="lado" aria-label="Principal"><a class="marca-app" href="#/hoy"><img src="/icono.svg" width="30" height="30" alt="">Cenit</a>
+  pintar($('#app'), h`<div class="marco" data-k="marco"><nav class="lado" aria-label="Principal"><a class="marca-app" href="#/hoy"><img src="icono.svg" width="30" height="30" alt="">Cenit</a>
     <button class="buscador" data-a="paleta">${i('buscar', 18)}<span>Buscar o anotar</span><kbd>Ctrl K</kbd></button>
     ${NAV.map(([g, l]) => h`<div class="grupo-nav"><h2>${g}</h2>${l.map(enlace)}</div>`)}<span class="aire"></span>${enlace(['ajustes', 'Ajustes', 'ajustes'])}<span id="guardado" role="status" data-fijo data-e="listo">Guardado</span></nav>
     <main id="contenido" class="v-${v}"><div class="vista" data-k="${v}">${VISTAS[v](sub)}</div></main>
@@ -48,9 +48,9 @@ const pedirRender = () => { if (!pendiente) pendiente = requestAnimationFrame(()
 let gsi = null;
 function entrada(error = '') {
   document.title = 'Entrar · Cenit';
-  $('#app').innerHTML = String(h`<main class="puerta"><section><p class="marca-app"><img src="/icono.svg" width="34" height="34" alt="">Cenit</p><h1>Tu ${dia.ANIO()}, en un solo lugar</h1><p class="lectura">Tareas, metas, gastos, trabajos y notas. Escríbelo una vez y olvídate de recordarlo.</p>
-    <div class="acceso"><div id="google"></div>${E.clientId ? '' : h`<p class="tenue">${E.local ? 'El acceso con Google se activa al conectar tu ID de cliente.' : 'El acceso con Google aún no está configurado en este servidor.'}</p>`}${E.local ? h`<button class="btn ${E.clientId ? '' : 'pri'}" data-a="entrarLocal">Entrar en esta computadora</button>` : ''}<p class="error" role="alert">${error}</p></div>
-    <small class="tenue">De Google solo guardamos tu nombre y un identificador. Puedes descargar o borrar tus datos cuando quieras.</small></section><div class="reloj"><reloj-solar font="none"></reloj-solar></div></main>`);
+  $('#app').innerHTML = String(h`<main class="puerta"><section><p class="marca-app"><img src="icono.svg" width="34" height="34" alt="">Cenit</p><h1>Tu ${dia.ANIO()}, en un solo lugar</h1><p class="lectura">Tareas, metas, gastos, trabajos y notas. Escríbelo una vez y olvídate de recordarlo.</p>
+    <div class="acceso"><div id="google"></div>${E.clientId || WEB ? '' : h`<p class="tenue">${E.local ? 'El acceso con Google se activa al conectar tu ID de cliente.' : 'El acceso con Google aún no está configurado en este servidor.'}</p>`}${E.local || WEB ? h`<button class="btn ${E.clientId ? '' : 'pri'}" data-a="entrarLocal">${WEB ? 'Empezar' : 'Entrar en esta computadora'}</button>` : ''}<p class="error" role="alert">${error}</p></div>
+    <small class="tenue">${WEB ? 'Tus datos se guardan solo en este navegador: nadie más los ve y no pasan a tus otros equipos. Puedes descargar una copia cuando quieras.' : 'De Google solo guardamos tu nombre y un identificador. Puedes descargar o borrar tus datos cuando quieras.'}</small></section><div class="reloj"><reloj-solar font="none"></reloj-solar></div></main>`);
   if (E.clientId) botonGoogle();
 }
 async function botonGoogle() {
@@ -60,7 +60,7 @@ async function botonGoogle() {
     if ($('#google')) google.accounts.id.renderButton($('#google'), { type: 'standard', theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', width: 300, locale: 'es' });
   } catch { const e = $('.acceso .error'); if (e) e.textContent = 'No se pudo cargar el acceso con Google. Revisa tu conexión.'; }
 }
-async function entrar(p) { try { iniciarSesion(await pedir('/api/entrar', p)); $('#app').innerHTML = ''; anterior = ''; render(); bienvenida(); } catch (e) { const n = $('.acceso .error'); if (n) n.textContent = e.message; } }
+async function entrar(p) { try { iniciarSesion(await pedir('api/entrar', p)); $('#app').innerHTML = ''; anterior = ''; render(); bienvenida(); } catch (e) { const n = $('.acceso .error'); if (n) n.textContent = e.message; } }
 function bienvenida() {
   if (E.datos.ajustes?.general?.listo) return;
   const d = dialogo(h`<form class="form"><header><h2>Preparemos tu ${dia.ANIO()}</h2></header><div class="campos"><div class="campo medio"><label class="etq" for="b-n">Cómo te llamamos</label><input id="b-n" value="${ajustes().nombre}" maxlength="40" autocomplete="given-name"></div><div class="campo medio"><label class="etq" for="b-m">Tu moneda</label><select id="b-m">${Object.entries({ PEN: 'Sol peruano', USD: 'Dólar', EUR: 'Euro', MXN: 'Peso mexicano', COP: 'Peso colombiano', CLP: 'Peso chileno', ARS: 'Peso argentino', BOB: 'Boliviano' }).map(([k, t]) => h`<option value="${k}" ${k === ajustes().moneda ? h`selected` : ''}>${t}</option>`)}</select></div></div>
@@ -105,7 +105,7 @@ function terminarFoco(completo) {
   if (completo) { notificar('Terminó tu enfoque', `${min} minutos en ${t?.titulo || 'tu tarea'}. Descansa un poco.`); try { const c = new AudioContext(); [523, 659, 784].forEach((hz, k) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz; g.gain.setValueAtTime(.0001, c.currentTime + k * .18); g.gain.exponentialRampToValueAtTime(.12, c.currentTime + k * .18 + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + k * .18 + .9); o.connect(g).connect(c.destination); o.start(c.currentTime + k * .18); o.stop(c.currentTime + k * .18 + 1); }); } catch { /* sin sonido */ } }
   else if (min > 0) avisar(`${min} min anotados`);
 }
-function notificar(t, b) { avisar(`${t}. ${b}`); if (document.hidden && window.Notification?.permission === 'granted') { try { new Notification(t, { body: b, icon: '/icono.svg' }); } catch { /* el móvil no lo permite así */ } } }
+function notificar(t, b) { avisar(`${t}. ${b}`); if (document.hidden && window.Notification?.permission === 'granted') { try { new Notification(t, { body: b, icon: 'icono.svg' }); } catch { /* el móvil no lo permite así */ } } }
 let diaVisto = hoy(), minutoVisto = '';
 setInterval(() => {
   if (!E.usuario) return; if (foco) pintarFoco();
@@ -127,7 +127,7 @@ const A = {
   pausaFoco: () => { foco = foco.pausa ? { ...foco, pausa: false, fin: Date.now() + foco.resta * 1000 } : { ...foco, pausa: true, resta: (foco.fin - Date.now()) / 1000 }; guardaFoco(); pintarFoco(); },
   permitirAvisos: async () => { const r = await Notification.requestPermission(); avisar(r === 'granted' ? 'Avisos activados' : 'El navegador bloqueó los avisos'); refrescar(); },
   entrarLocal: () => entrar({ local: true }),
-  salir: async () => { await enviar(); const ir = async () => { try { await pedir('/api/salir', {}); } catch { /* sin conexión: igual se cierra aquí */ } window.google?.accounts?.id.disableAutoSelect(); olvidar(); entrada(); }; hayPendientes() ? confirmar('Hay cambios sin guardar', 'No hay conexión. Si sales ahora, se pierden.', 'Salir igual', ir) : ir(); },
+  salir: async () => { await enviar(); const ir = async () => { try { await pedir('api/salir', {}); } catch { /* sin conexión: igual se cierra aquí */ } window.google?.accounts?.id.disableAutoSelect(); olvidar(); entrada(); }; hayPendientes() ? confirmar('Hay cambios sin guardar', 'No hay conexión. Si sales ahora, se pierden.', 'Salir igual', ir) : ir(); },
 };
 document.addEventListener('click', e => {
   const n = e.target.closest?.('[data-a]'); if (n && A[n.dataset.a]) { $('#tip').hidden = true; A[n.dataset.a](n); return; }
@@ -187,7 +187,7 @@ conectar(pedirRender, () => entrada('Tu sesión terminó. Vuelve a entrar; tus c
 addEventListener('hashchange', () => { vaciar(); render(); });
 (async () => {
   try {
-    const r = await (await fetch('/api/sesion')).json(); E.clientId = r.clientId; E.local = r.local;
+    const r = await pedir('api/sesion', undefined, 'GET'); E.clientId = r.clientId; E.local = r.local;
     if (r.usuario) { iniciarSesion(r); $('#app').innerHTML = ''; render(); bienvenida(); pintarFoco(); } else entrada();
   } catch (e) { console.error(e); $('#app').innerHTML = '<p class="cargando">No se pudo conectar. Revisa tu conexión y recarga la página.</p>'; }
 })();

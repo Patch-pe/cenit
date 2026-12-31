@@ -8,6 +8,7 @@
     "start": "node server.js",
     "local": "node server.js --local",
     "test": "node --test",
+    "pagina": "node herramientas/pagina.mjs",
     "componentes": "node herramientas/traer-componentes.mjs"
   },
   "engines": { "node": ">=20" }
