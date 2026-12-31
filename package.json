@@ -1,0 +1,14 @@
+{
+  "name": "cenit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Panel personal: tareas, metas, finanzas, trabajos y planes",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "local": "node server.js --local",
+    "test": "node --test",
+    "componentes": "node herramientas/traer-componentes.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

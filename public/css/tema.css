@@ -1,0 +1,19 @@
+/* Apariencia de Cenit: cambia aquí colores, letra y curvas */
+@property --luz { syntax: '<color>'; inherits: true; initial-value: #2f7bff; }
+:root {
+  color-scheme: dark;
+  --luz: #2f7bff;            /* la pone el reloj solar según la hora */
+  --fondo: #050506;
+  --panel: linear-gradient(180deg, #17171a, #0e0e10);
+  --alto: #1d1d21;
+  --borde: rgb(255 255 255 / .08);
+  --raya: rgb(255 255 255 / .07);
+  --tinta: #f2f0ed;
+  --suave: #a5a2a0;
+  --bien: #3ecf74; --ojo: #fbb315; --mal: #ff7b72;
+  --s1: #338ced; --s2: #e76624;   /* gráficos: ingresos y gastos */
+  --titulo: 'Urbanist', 'Century Gothic', system-ui, sans-serif;
+  --texto: 'Geist', 'Segoe UI', system-ui, sans-serif;
+  --r: 22px; --r2: 13px;
+  --reloj-font: var(--titulo); --subida-font: var(--texto);
+}
