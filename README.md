@@ -2,7 +2,7 @@
 
 Panel personal para organizar el año: tareas, calendario, metas, hábitos, finanzas, trabajos, notas y archivos. Funciona en computadora y celular, con acceso mediante Google.
 
-**Ábrelo aquí:** https://cenit.meau.store
+**Ábrelo aquí:** https://cenit.indiiweb.com
 
 ## Qué hace
 
