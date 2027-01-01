@@ -2,14 +2,13 @@
 
 Panel personal para organizar el año: tareas, calendario, metas, hábitos, finanzas, trabajos, notas y archivos. Funciona en computadora y celular, con acceso mediante Google.
 
-**Ábrelo aquí:** https://patch-pe.github.io/cenit/
+**Ábrelo aquí:** https://cenit.meau.store
 
-## Dos formas de usarlo
+## Qué hace
 
-- **En línea, desde GitHub Pages:** funciona sin servidor ni registro. Todo se guarda solo en el navegador de cada persona. No pasa de un equipo a otro, salvo con una copia desde Ajustes.
-- **Con servidor propio:** añade el acceso con Google y los mismos datos en todos tus equipos. Hecho con Node.js 20 o superior, sin dependencias.
+Cada persona entra con su cuenta de Google y ve los mismos datos en todos sus equipos. Hecho con Node.js 20 o superior, sin dependencias.
 
-## Con servidor
+## Instalarlo en tu propio servidor
 
 ```
 npm run local
@@ -17,7 +16,7 @@ npm run local
 
 Se abre en http://localhost:4200. Para conectar Google y publicarlo, sigue la [guía](LEEME.md).
 
-Con servidor, los datos de cada persona se guardan fuera de esta carpeta. En ningún caso forman parte del repositorio.
+Los datos de cada persona se guardan fuera de esta carpeta. En ningún caso forman parte del repositorio.
 
 ## Créditos de diseño
 
