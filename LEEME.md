@@ -34,7 +34,7 @@ La cuenta de esta computadora y tu cuenta de Google son distintas. Para pasar lo
 | `ESPACIO_GB` | Opcional. Espacio máximo para todas las cuentas juntas. Si no la pones, 10 GB |
 | `DATA_DIR` | Opcional. Carpeta de los datos. Si no la pones, usa `cenit-datos` en tu carpeta personal, fuera de la app, para que actualizar no la borre |
 
-La página de privacidad está en `/privacidad` (`public/privacidad.html`). Si cambias qué datos guarda Cenit, actualízala.
+La página de privacidad está en `/privacidad` (`paginas/privacidad.html`). Si cambias qué datos guarda Cenit, actualízala.
 
 Para volver a cerrar Cenit, pon los correos que pueden entrar en `CORREOS_PERMITIDOS`. Quien ya tenga la sesión abierta sigue dentro hasta que venza, 30 días como máximo.
 

@@ -267,16 +267,34 @@ const html = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "
 /* El correo de contacto sale de la configuración para que no quede en el código público */
 async function privacidad(req, res) {
   const c = html(CONTACTO), linea = c ? `Para cualquier duda o pedido sobre tus datos, escribe a <a href="mailto:${c}">${c}</a>.` : "Quien administra esta instalación aún no ha indicado un correo de contacto.";
-  const t = Buffer.from((await fs.promises.readFile(path.join(PUBLICO, "privacidad.html"), "utf8")).replace("{{CONTACTO}}", () => linea));
-  res.writeHead(200, { "Content-Type": TIPOS[".html"], "Content-Length": t.length, "Cache-Control": "no-cache" }); res.end(req.method === "HEAD" ? undefined : t);
+  enviarHtml(req, res, (await fs.promises.readFile(path.join(__dirname, "paginas", "privacidad.html"), "utf8")).replace("{{CONTACTO}}", () => linea));
+}
+function enviarHtml(req, res, texto) {
+  const t = Buffer.from(texto), etag = `"${crypto.createHash("sha256").update(t).digest("hex").slice(0, 16)}"`;
+  res.setHeader("ETag", etag); res.setHeader("Cache-Control", "no-cache");
+  if (req.headers["if-none-match"] === etag) { res.writeHead(304); return res.end(); }
+  res.writeHead(200, { "Content-Type": TIPOS[".html"], "Content-Length": t.length }); res.end(req.method === "HEAD" ? undefined : t);
+}
+/* El hosting entrega public/ por su cuenta y el navegador lo guarda 7 días. Con la versión en la dirección,
+   cada publicación estrena direcciones: nadie se queda con código viejo ni mezcla dos versiones. */
+const VERSION = LOCAL ? "" : (() => {
+  const h = crypto.createHash("sha256");
+  for (const f of fs.readdirSync(PUBLICO, { recursive: true }).map(String).sort()) if (/\.(js|css)$/.test(f)) h.update(f).update(fs.readFileSync(path.join(PUBLICO, f)));
+  return h.digest("hex").slice(0, 12);
+})();
+async function portada(req, res) {
+  const t = await fs.promises.readFile(path.join(PUBLICO, "index.html"), "utf8");
+  enviarHtml(req, res, VERSION ? t.replace(/(href|src)="(css|js)\//g, `$1="/v/${VERSION}/$2/`) : t);
 }
 async function estatico(req, res, ruta) {
   if (/^\/privacidad(\.html)?\/?$/.test(ruta)) return privacidad(req, res);
-  const f = path.resolve(PUBLICO, ruta === "/" ? "index.html" : ruta.slice(1)), tipo = TIPOS[path.extname(f)];
+  if (ruta === "/" || ruta === "/index.html") return portada(req, res);
+  const v = /^\/v\/([0-9a-f]{12})(\/(?:js|css|componentes)\/.+)$/.exec(ruta); if (v) ruta = v[2];
+  const f = path.resolve(PUBLICO, ruta.slice(1)), tipo = TIPOS[path.extname(f)];
   const s = f.startsWith(PUBLICO + path.sep) && tipo && await fs.promises.stat(f).catch(() => null);
   if (!s || !s.isFile()) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("No encontrado"); }
   const etag = `"${s.size.toString(36)}-${Math.floor(s.mtimeMs).toString(36)}"`;
-  res.setHeader("ETag", etag); res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("ETag", etag); res.setHeader("Cache-Control", v?.[1] === VERSION ? "public, max-age=31536000, immutable" : "no-cache");
   if (req.headers["if-none-match"] === etag) { res.writeHead(304); return res.end(); }
   res.writeHead(200, { "Content-Type": tipo, "Content-Length": s.size });
   if (req.method === "HEAD") return res.end();
