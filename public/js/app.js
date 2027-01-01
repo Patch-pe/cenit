@@ -50,7 +50,7 @@ function entrada(error = '') {
   document.title = 'Entrar · Cenit';
   $('#app').innerHTML = String(h`<main class="puerta"><section><p class="marca-app"><img src="icono.svg" width="34" height="34" alt="">Cenit</p><h1>Tu ${dia.ANIO()}, en un solo lugar</h1><p class="lectura">Tareas, metas, gastos, trabajos y notas. Escríbelo una vez y olvídate de recordarlo.</p>
     <div class="acceso"><div id="google"></div>${E.clientId || WEB ? '' : h`<p class="tenue">${E.local ? 'El acceso con Google se activa al conectar tu ID de cliente.' : 'El acceso con Google aún no está configurado en este servidor.'}</p>`}${E.local || WEB ? h`<button class="btn ${E.clientId ? '' : 'pri'}" data-a="entrarLocal">${WEB ? 'Empezar' : 'Entrar en esta computadora'}</button>` : ''}<p class="error" role="alert">${error}</p></div>
-    <small class="tenue">${WEB ? 'Tus datos se guardan solo en este navegador: nadie más los ve y no pasan a tus otros equipos. Puedes descargar una copia cuando quieras.' : 'De Google solo guardamos tu nombre y un identificador. Puedes descargar o borrar tus datos cuando quieras.'}</small></section><div class="reloj"><reloj-solar font="none"></reloj-solar></div></main>`);
+    <small class="tenue">${WEB ? 'Tus datos se guardan solo en este navegador: nadie más los ve y no pasan a tus otros equipos. Puedes descargar una copia cuando quieras.' : h`De Google solo guardamos tu nombre y un identificador. Puedes descargar o borrar tus datos cuando quieras. Al entrar aceptas nuestra <a href="privacidad">política de privacidad</a>.`}</small></section><div class="reloj"><reloj-solar font="none"></reloj-solar></div></main>`);
   if (E.clientId) botonGoogle();
 }
 async function botonGoogle() {

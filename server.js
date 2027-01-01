@@ -1,6 +1,7 @@
 "use strict";
 // Cenit: servidor sin dependencias.
-// Variables: PORT, GOOGLE_CLIENT_ID, DATA_DIR, CORREOS_PERMITIDOS (separados por coma, opcional).
+// Variables: PORT, GOOGLE_CLIENT_ID, DATA_DIR, CORREOS_PERMITIDOS (separados por coma, opcional),
+// CONTACTO (correo que se muestra en /privacidad), ESPACIO_GB (tope de todas las cuentas juntas).
 // `node server.js --local` abre una cuenta sin Google y solo escucha en esta computadora.
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), os = require("node:os"), crypto = require("node:crypto");
 const { pipeline } = require("node:stream/promises"), { Transform } = require("node:stream");
@@ -9,9 +10,11 @@ const LOCAL = process.argv.includes("--local");
 const PORT = process.env.PORT || (LOCAL ? 4200 : 3000);
 const CLIENTE = (process.env.GOOGLE_CLIENT_ID || "").trim();
 const PERMITIDOS = (process.env.CORREOS_PERMITIDOS || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
+const CONTACTO = (process.env.CONTACTO || "").trim();
 const PUBLICO = path.join(__dirname, "public");
 const DIAS = 30, MB = 1048576;
-const MAX_DATOS = 12 * MB, MAX_FICHA = 65536, MAX_ARCHIVO = 25 * MB, MAX_ESPACIO = 500 * MB, COPIAS = 14;
+const MAX_DATOS = 12 * MB, MAX_FICHA = 65536, MAX_ARCHIVO = 25 * MB, MAX_ESPACIO = 500 * MB, COPIAS = 14, MAX_POR_MINUTO = 300;
+const MAX_TOTAL = LOCAL ? Infinity : (+process.env.ESPACIO_GB || 10) * 1024 * MB;
 const COLECCIONES = ["ajustes", "tareas", "metas", "eventos", "cuentas", "movs", "fijos", "presupuestos", "categorias", "deudas", "trabajos", "habitos", "marcas", "notas", "plan", "revisiones", "archivos"];
 const ID = /^[a-z0-9]{1,40}$/;
 
@@ -57,6 +60,28 @@ function enTurno(k, fn) {
   return p;
 }
 const aviso = (codigo, mensaje) => Object.assign(new Error(mensaje), { codigo });
+
+/* ---------- Límites: que una cuenta no perjudique a las demás ni llene el disco ---------- */
+let total = 0, totalHasta = 0, midiendo = null;
+async function medir(dir) {
+  let n = 0;
+  for (const e of await fs.promises.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+    const f = path.join(dir, e.name);
+    n += e.isDirectory() ? await medir(f) : (await fs.promises.stat(f).catch(() => ({ size: 0 }))).size;
+  }
+  return n;
+}
+/* Espacio de todas las cuentas. Se mide cada 5 minutos; entre medidas se suman las subidas */
+async function ocupado() {
+  if (LOCAL) return 0;
+  if (Date.now() > totalHasta) await (midiendo ??= medir(DATOS).then(n => { total = n; totalHasta = Date.now() + 3e5; }).finally(() => { midiendo = null; }));
+  return total;
+}
+/* Los archivos y las cuentas nuevas paran en el tope; las notas de quien ya está dentro siguen hasta el doble */
+async function hayEspacio(tope, mas = 0) { if (await ocupado() + mas > tope) throw aviso(507, "Cenit no tiene espacio en este momento. Inténtalo más tarde."); }
+const pedidos = new Map();
+setInterval(() => pedidos.clear(), 60000).unref();
+function contar(k) { const n = (pedidos.get(k) || 0) + 1; pedidos.set(k, n); if (n > MAX_POR_MINUTO) throw aviso(429, "Demasiados pedidos seguidos. Espera un minuto."); }
 
 /* ---------- Sesión y Google ---------- */
 const firma = s => crypto.createHmac("sha256", CLAVE).update(s).digest("base64url");
@@ -111,6 +136,7 @@ async function api(req, res, ruta) {
   const sub = leerSesion(req), k = sub && clave(sub);
   const galleta = (v, s) => res.setHeader("Set-Cookie", `cenit=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${s}${/^https/.test(req.headers["x-forwarded-proto"] || "") ? "; Secure" : ""}`);
   const persona = u => ({ id: k?.slice(0, 12), nombre: u.nombre });
+  if (k) contar(k);
 
   if (req.method === "GET") {
     const u = k ? await leer(k) : null;
@@ -130,7 +156,7 @@ async function api(req, res, ruta) {
     const id = clave(g.sub);
     const u = await enTurno(id, async () => {
       let u = await leer(id);
-      if (!u) await escribir(id, u = { nombre: String(g.given_name || g.name || "").slice(0, 80), creada: new Date().toISOString(), rev: 1, datos: limpiar() });
+      if (!u) { await hayEspacio(MAX_TOTAL, MAX_DATOS); await escribir(id, u = { nombre: String(g.given_name || g.name || "").slice(0, 80), creada: new Date().toISOString(), rev: 1, datos: limpiar() }); }
       return u;
     });
     galleta(crearSesion(g.sub), DIAS * 86400);
@@ -147,6 +173,7 @@ async function api(req, res, ruta) {
       const u = await leer(k); if (!u) throw aviso(401, "Tu sesión terminó");
       const alDia = p.rev === u.rev;
       if (ops.length) {
+        if (ops.some(o => o.d)) await hayEspacio(2 * MAX_TOTAL);
         for (const { c, id, d } of ops) { u.datos[c] ??= {}; if (d === null) delete u.datos[c][id]; else u.datos[c][id] = d; }
         u.rev++; await escribir(k, u);
       }
@@ -156,7 +183,8 @@ async function api(req, res, ruta) {
   if (ruta === "/api/restaurar") {
     const p = await cuerpo(req);
     return json(res, await enTurno(k, async () => {
-      const u = await leer(k), n = limpiar(p.datos);
+      const u = await leer(k), n = limpiar(p.datos); if (!u) throw aviso(401, "Tu sesión terminó");
+      await hayEspacio(2 * MAX_TOTAL);
       n.archivos = u.datos.archivos || {}; u.datos = n; u.rev++;
       await escribir(k, u); return { rev: u.rev, datos: u.datos };
     }));
@@ -171,7 +199,8 @@ async function api(req, res, ruta) {
   if (ruta === "/api/archivos" && req.method === "POST") return subir(req, res, k);
   const m = /^\/api\/archivos\/([a-z0-9]{1,40})$/.exec(ruta);
   if (m && req.method === "DELETE") return json(res, await enTurno(k, async () => {
-    const u = await leer(k); if (u.datos.archivos) delete u.datos.archivos[m[1]];
+    const u = await leer(k); if (!u) throw aviso(401, "Tu sesión terminó");
+    if (u.datos.archivos) delete u.datos.archivos[m[1]];
     await fs.promises.rm(path.join(DATOS, "archivos", k, m[1]), { force: true });
     u.rev++; await escribir(k, u); return { rev: u.rev };
   }));
@@ -179,22 +208,42 @@ async function api(req, res, ruta) {
 }
 
 /* ---------- Archivos del usuario ---------- */
+const subiendo = new Map();
 async function subir(req, res, k) {
-  const dir = path.join(DATOS, "archivos", k); await fs.promises.mkdir(dir, { recursive: true, mode: 0o700 });
-  let usado = 0; for (const f of await fs.promises.readdir(dir)) usado += (await fs.promises.stat(path.join(dir, f)).catch(() => ({ size: 0 }))).size;
-  const declarado = +req.headers["content-length"] || 0;
-  if (declarado > MAX_ARCHIVO) throw aviso(413, "El archivo pasa de 25 MB");
-  if (usado + declarado > MAX_ESPACIO) throw aviso(413, "Llegaste a los 500 MB de archivos");
+  const dir = path.join(DATOS, "archivos", k), tam = Number(req.headers["content-length"] ?? NaN);
+  if (!Number.isInteger(tam)) throw aviso(411, "Falta el tamaño del archivo");
+  if (tam > MAX_ARCHIVO) throw aviso(413, "El archivo pasa de 25 MB");
+  // Se aparta el espacio antes de recibir, para que varias subidas a la vez no pasen el tope
+  await enTurno(k, async () => {
+    let usado = subiendo.get(k) || 0;
+    for (const f of await fs.promises.readdir(dir).catch(() => [])) if (!f.endsWith(".tmp")) usado += (await fs.promises.stat(path.join(dir, f)).catch(() => ({ size: 0 }))).size;
+    if (usado + tam > MAX_ESPACIO) throw aviso(413, "Llegaste a los 500 MB de archivos");
+    await hayEspacio(MAX_TOTAL, tam);
+    total += tam; subiendo.set(k, (subiendo.get(k) || 0) + tam);
+  });
+  let listo = false;
+  try { await recibir(req, res, k, dir); listo = true; }
+  finally {
+    await enTurno(k, () => { const n = subiendo.get(k) - tam; if (n > 0) subiendo.set(k, n); else subiendo.delete(k); if (!listo) total -= tam; });
+  }
+}
+async function recibir(req, res, k, dir) {
   let nombre = "archivo", carpeta = ""; try { nombre = decodeURIComponent(req.headers["x-nombre"] || nombre); carpeta = decodeURIComponent(req.headers["x-carpeta"] || ""); } catch { /* nombre por defecto */ }
   nombre = nombre.replace(/[\x00-\x1f\\/]/g, "").slice(0, 160) || "archivo";
   const id = Date.now().toString(36) + crypto.randomBytes(5).toString("hex"), destino = path.join(dir, id), tmp = destino + ".tmp";
   let n = 0;
   try {
-    await pipeline(req, new Transform({ transform(x, _, ok) { n += x.length; ok(n > MAX_ARCHIVO || usado + n > MAX_ESPACIO ? aviso(413, "El archivo es demasiado grande") : null, x); } }), fs.createWriteStream(tmp, { mode: 0o600 }));
+    await fs.promises.mkdir(dir, { recursive: true, mode: 0o700 });
+    await pipeline(req, new Transform({ transform(x, _, ok) { n += x.length; ok(n > MAX_ARCHIVO ? aviso(413, "El archivo es demasiado grande") : null, x); } }), fs.createWriteStream(tmp, { mode: 0o600 }));
     await fs.promises.rename(tmp, destino);
-  } catch (e) { await fs.promises.rm(tmp, { force: true }); throw e; }
+  } catch (e) {
+    await fs.promises.rm(tmp, { force: true });
+    throw fs.existsSync(ficha(k)) ? e : aviso(401, "Tu sesión terminó");
+  }
   json(res, await enTurno(k, async () => {
-    const u = await leer(k), d = { nombre, carpeta: carpeta.slice(0, 60), tam: n, creado: new Date().toISOString() };
+    const u = await leer(k);
+    if (!u) { await fs.promises.rm(dir, { recursive: true, force: true }); throw aviso(401, "Tu sesión terminó"); } // la cuenta se eliminó durante la subida
+    const d = { nombre, carpeta: carpeta.slice(0, 60), tam: n, creado: new Date().toISOString() };
     u.datos.archivos ??= {}; u.datos.archivos[id] = d; u.rev++; await escribir(k, u);
     return { id, d, rev: u.rev };
   }));
@@ -214,7 +263,15 @@ async function bajar(res, k, id, u) {
 
 /* ---------- Archivos de la app ---------- */
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".png": "image/png" };
+const html = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+/* El correo de contacto sale de la configuración para que no quede en el código público */
+async function privacidad(req, res) {
+  const c = html(CONTACTO), linea = c ? `Para cualquier duda o pedido sobre tus datos, escribe a <a href="mailto:${c}">${c}</a>.` : "Quien administra esta instalación aún no ha indicado un correo de contacto.";
+  const t = Buffer.from((await fs.promises.readFile(path.join(PUBLICO, "privacidad.html"), "utf8")).replace("{{CONTACTO}}", () => linea));
+  res.writeHead(200, { "Content-Type": TIPOS[".html"], "Content-Length": t.length, "Cache-Control": "no-cache" }); res.end(req.method === "HEAD" ? undefined : t);
+}
 async function estatico(req, res, ruta) {
+  if (/^\/privacidad(\.html)?\/?$/.test(ruta)) return privacidad(req, res);
   const f = path.resolve(PUBLICO, ruta === "/" ? "index.html" : ruta.slice(1)), tipo = TIPOS[path.extname(f)];
   const s = f.startsWith(PUBLICO + path.sep) && tipo && await fs.promises.stat(f).catch(() => null);
   if (!s || !s.isFile()) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("No encontrado"); }

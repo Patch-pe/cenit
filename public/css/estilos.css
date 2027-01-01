@@ -161,10 +161,11 @@ dialog{border:0;padding:0;color:inherit;background:none;max-width:none;max-heigh
   .enf{opacity:.75}#aviso{bottom:104px}#enfoque{right:16px;bottom:100px}.notas{grid-template-columns:minmax(0,1fr)}.notas.abierta .indice,.notas:not(.abierta) .editor{display:none}.solo-movil{display:inline-flex}.notas:not(.abierta) .una-nota[aria-current]{background:none;box-shadow:none}.editor{position:static}
   .dia{min-height:58px;text-align:center}.semana .dia{min-height:120px}.dia .nd{margin:auto}.rejilla:not(.semana) .evs{display:none}.rejilla:not(.semana) .hay{display:flex;justify-content:center;gap:3px;margin-top:3px}.hay i{width:5px;height:5px;border-radius:50%;background:#fff}.hay .evento{background:#8f9dff}.hay .fijo{background:#ffae3b}.hay .meta{background:#35d3b4}.hay .trabajo{background:#4aa3ff}.ds{padding:7px 2px;text-align:center}
   .rejilla.semana{display:block;background:none}.semana .ds{display:none}.semana .dia{min-height:62px;display:flex;gap:8px;border-bottom:1px solid var(--raya)}.semana .nd{margin:0}.semana .evs{flex:1;margin:4px 0}
-  .puerta{grid-template-columns:minmax(0,1fr);padding-block:32px;gap:70px}.puerta .reloj{width:240px}
+  .puerta{grid-template-columns:minmax(0,1fr);overflow-x:clip;padding-block:32px;gap:70px}.puerta .reloj{width:240px}
 }
 @media(max-width:560px){.metas{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}.metas>.meta{flex:0 0 232px;scroll-snap-align:center}.metas.grandes,.elige .metas{display:grid;grid-template-columns:minmax(0,1fr);margin:0;padding:0}.metas.grandes .meta,.elige .meta{min-height:250px}.meta figura-luz{height:104px}.habitos td{padding:4px 1px}.punto{width:31px;height:31px}.habitos th{font-size:14px}.racha{min-width:38px;font-size:20px}.aguas contador-agua{width:calc(50% - 8px);height:230px}.estado{padding:20px}.carpetas{grid-template-columns:1fr 1fr;gap:18px}.titular .fila{width:100%}.titular .elmes,.titular .segmento{flex:1}.titular .segmento button{flex:1;text-align:center}.titular .fila .pri{flex:1 0 100%}.cols .c:nth-child(-n+6){display:none}.ejey{width:42px}.lista .btn.chico{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* El botón de Google es un marco claro: sin esto se pinta un fondo blanco detrás */
 #google{color-scheme:light}
+.tenue a{color:var(--tinta);text-decoration:underline;text-decoration-color:#777;text-underline-offset:3px}.tenue a:hover{text-decoration-color:currentColor}
