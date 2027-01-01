@@ -32,6 +32,7 @@ La cuenta de esta computadora y tu cuenta de Google son distintas. Para pasar lo
 | `CORREOS_PERMITIDOS` | Opcional. Correos que pueden entrar, separados por coma. Vacía: entra cualquiera con Google |
 | `CONTACTO` | Correo que se muestra en `/privacidad`. Ponlo antes de abrir Cenit a otras personas |
 | `ESPACIO_GB` | Opcional. Espacio máximo para todas las cuentas juntas. Si no la pones, 10 GB |
+| `MUDADO_A` | Opcional. Si Cenit cambió de dirección, ponla aquí en la instalación vieja: redirige a la nueva y deja de aceptar cambios |
 | `DATA_DIR` | Opcional. Carpeta de los datos. Si no la pones, usa `cenit-datos` en tu carpeta personal, fuera de la app, para que actualizar no la borre |
 
 La página de privacidad está en `/privacidad` (`paginas/privacidad.html`). Si cambias qué datos guarda Cenit, actualízala.

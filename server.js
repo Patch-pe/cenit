@@ -1,7 +1,8 @@
 "use strict";
 // Cenit: servidor sin dependencias.
 // Variables: PORT, GOOGLE_CLIENT_ID, DATA_DIR, CORREOS_PERMITIDOS (separados por coma, opcional),
-// CONTACTO (correo que se muestra en /privacidad), ESPACIO_GB (tope de todas las cuentas juntas).
+// CONTACTO (correo que se muestra en /privacidad), ESPACIO_GB (tope de todas las cuentas juntas),
+// MUDADO_A (dirección nueva: esta instalación solo redirige allí y no acepta cambios).
 // `node server.js --local` abre una cuenta sin Google y solo escucha en esta computadora.
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), os = require("node:os"), crypto = require("node:crypto");
 const { pipeline } = require("node:stream/promises"), { Transform } = require("node:stream");
@@ -10,6 +11,7 @@ const LOCAL = process.argv.includes("--local");
 const PORT = process.env.PORT || (LOCAL ? 4200 : 3000);
 const CLIENTE = (process.env.GOOGLE_CLIENT_ID || "").trim();
 const PERMITIDOS = (process.env.CORREOS_PERMITIDOS || "").toLowerCase().split(",").map(s => s.trim()).filter(Boolean);
+const MUDADO = process.env.MUDADO_A ? new URL(process.env.MUDADO_A).origin : "";
 const CONTACTO = (process.env.CONTACTO || "").trim();
 const PUBLICO = path.join(__dirname, "public");
 const DIAS = 30, MB = 1048576;
@@ -307,6 +309,11 @@ http.createServer(async (req, res) => {
   res.setHeader("Cross-Origin-Opener-Policy", "same-origin-allow-popups"); res.setHeader("Content-Security-Policy", CSP);
   try {
     if (LOCAL && !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || "")) throw aviso(403, "No permitido");
+    if (MUDADO) {
+      if (req.url.startsWith("/api/")) throw aviso(410, `Cenit se mudó a ${MUDADO}`);
+      const a = /^\/privacidad/.test(req.url) ? "/privacidad" : "/";
+      res.writeHead(302, { Location: MUDADO + a, "Cache-Control": "no-store" }); return res.end();
+    }
     let ruta; try { ruta = decodeURIComponent(req.url.split("?")[0]); } catch { throw aviso(400, "Dirección no válida"); }
     if (ruta.includes("\0")) throw aviso(400, "Dirección no válida");
     if (ruta.startsWith("/api/")) return await api(req, res, ruta);
